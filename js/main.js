@@ -72,6 +72,15 @@
     $$('[data-nav]').forEach(function(s){no.observe(s);});
   }
 
+  /* ---------- Nexi's wave: about every nine seconds, never while scrolling ---------- */
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){(function(){
+    var k=d.getElementById('dock'),t,u;
+    function later(ms){clearTimeout(t);clearTimeout(u);t=setTimeout(function(){
+      if(!d.hidden&&!k.classList.contains('talking')){k.classList.add('wave');u=setTimeout(function(){k.classList.remove('wave');},2000);}
+      t=setTimeout(function(){later(0);},9000);},ms);}
+    addEventListener('scroll',function(){if(k.classList.contains('wave'))k.classList.remove('wave');later(2500);},{passive:true});later(3000);
+  })();}
+
   /* ---------- Enquiry form ---------- */
   $$('[data-svc]').forEach(function(a){a.addEventListener('click',function(){$('#fs').value=a.getAttribute('data-svc');});});
   var form=$('#form'),el=form.elements;

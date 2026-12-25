@@ -244,4 +244,8 @@ footer{background:#fff;padding-top:72px}
 #form[hidden]{display:none}.sent{align-self:center;outline:0;padding:24px 0}.sent h3{font-size:clamp(34px,4vw,60px);line-height:1.05;letter-spacing:-.035em;margin:0 0 16px}.sent p{font-size:clamp(19px,1.6vw,24px);max-width:30ch;margin:0 0 30px;color:#fff}
 .sent .btn{background:transparent;color:#fff;border-color:#fff}.sent .btn:hover{background:#fff;color:#000}
 .anim .sent{animation:pop .5s var(--out)}#fstat.bad{background:#fff;color:#6D001A;font-weight:600;padding:16px 20px;border-radius:12px}#fstat.bad a{color:inherit}
+
+/* Nexi waves only while the page is still: endless motion above a scrolling page makes Safari slow */
+.anim .dock:not(.wave) *,.anim .dock:not(.wave) *:before,.anim .dock:not(.wave) *:after{animation:none!important}
+.anim .dock.wave *,.anim .dock.wave *:before,.anim .dock.wave *:after{animation-delay:0s!important}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
