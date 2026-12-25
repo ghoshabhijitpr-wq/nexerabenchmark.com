@@ -1,4 +1,4 @@
-/* Nexera Benchmark. No animation library: the motion is CSS (css/style.css). */
+/* Nexera Benchmark. One small loop moves everything, only while something is moving, with transform only. */
 (function(){
   'use strict';
   /* ===== Enquiries go to this address ===== */
@@ -6,45 +6,63 @@
   var d=document,root=d.documentElement,$=function(s){return d.querySelector(s);},$$=function(s){return [].slice.call(d.querySelectorAll(s));};
   var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* Browsers without scroll-driven CSS (older iPhones, Firefox) get the same hero from this one line of progress */
-  if(!still&&!(window.CSS&&CSS.supports('animation-timeline:view()'))){
-    var hero=$('#home'),stage=$('#stage'),busy=false;
-    var tick=function(){busy=false;var r=hero.getBoundingClientRect(),n=hero.offsetHeight-stage.offsetHeight,p=Math.min(1,Math.max(0,(72-r.top)/n));if(r.bottom>-200)stage.style.setProperty('--p',p.toFixed(4));};
-    addEventListener('scroll',function(){if(!busy){busy=true;requestAnimationFrame(tick);}},{passive:true});tick();
+  if(!still){
+    /* text and photographs reveal once */
+    var seen=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');seen.unobserve(e.target);}});},{rootMargin:'0px 0px -14% 0px',threshold:.05});
+    $$('[data-in]').forEach(function(x){seen.observe(x);});
+
+    var stage=$('#stage'),city=$('.city'),tl=$('.tl'),tr=$('.tr'),words=$('.words'),movers=$$('[data-drift]').map(function(b){return {box:b,el:b.querySelector('.move'),k:+b.getAttribute('data-drift')};});
+    var scenes=$$('.scene'),sh=1,hid=[];
+    var y=scrollY,at=y,vh=1,run=1,on=false,deckTop=0;
+    function measure(){
+      vh=innerHeight;if(stage){vh=stage.offsetHeight;run=Math.max(1,$('#home').offsetHeight-vh);deckTop=$('.deck').getBoundingClientRect().top+scrollY;sh=scenes[0].offsetHeight;}
+      movers.forEach(function(m,i){m.h=m.box.offsetHeight;m.top=m.box.getBoundingClientRect().top+scrollY;});
+      wake();
+    }
+    function draw(){
+      if(stage&&at<run+vh){
+        var p=Math.min(1,Math.max(0,at/run)),e=p*p*(3-2*p);
+        city.style.transform='scale('+(1+.14*e).toFixed(4)+')';
+        tl.style.transform='translate3d(0,0,0) scale('+(1+.24*e).toFixed(4)+')';
+        tr.style.transform='translate3d(0,0,0) scale('+(1+.36*e).toFixed(4)+')';
+        words.style.transform='translate3d(0,'+(-vh*.16*p).toFixed(1)+'px,0)';words.style.opacity=Math.max(0,1-Math.max(0,p-.45)*2.2).toFixed(3);
+      }
+      /* a photograph that is fully covered, or far away, is not drawn at all */
+      var k=(at+72-deckTop)/sh;
+      scenes.forEach(function(s,i){var h=k>i+1.02||k<i-1.6;if(hid[i]!==h){hid[i]=h;s.firstElementChild.style.visibility=h?'hidden':'';}});
+      movers.forEach(function(m){
+        var q=(at+vh/2-(m.top+m.h/2))/vh;                       /* 0 when centred */
+        if(q>-1.3&&q<1.3)m.el.style.transform='translate3d(0,'+(q*m.k*(m.h/100)).toFixed(1)+'px,0)';
+      });
+    }
+    function tick(){
+      at+=(y-at)*.16;if(Math.abs(y-at)<.4)at=y;draw();
+      if(at!==y)requestAnimationFrame(tick);else on=false;
+    }
+    function wake(){y=scrollY;if(!on){on=true;requestAnimationFrame(tick);}}
+    addEventListener('scroll',wake,{passive:true});
+    var rw=innerWidth,rt;addEventListener('resize',function(){if(innerWidth===rw&&matchMedia('(pointer:coarse)').matches)return;rw=innerWidth;clearTimeout(rt);rt=setTimeout(measure,150);});
+    measure();addEventListener('load',measure);d.fonts.ready.then(measure);
+    $$('details').forEach(function(x){x.addEventListener('toggle',measure);});
   }
 
-  /* ---------- Practices: one photo shows at a time ---------- */
-  var panels=$$('.panel'),wide=matchMedia('(min-width:981px)');
-  function openPanel(i){panels.forEach(function(p,j){p.classList.toggle('on',i===j);p.querySelector('.tab').setAttribute('aria-expanded',i===j);});}
-  panels.forEach(function(p,i){
-    var t=p.querySelector('.tab');
-    t.addEventListener('click',function(){
-      var y=t.getBoundingClientRect().top;openPanel(i);
-      if(!wide.matches)scrollBy({top:t.getBoundingClientRect().top-y,behavior:'instant'});  /* keep the tapped name under the finger */
-    });
-    t.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse'){var m=p.querySelector('img');m.loading='eager';}});
-  });
+  /* moving to a service page, its photograph carries over */
+  $$('.scene .line').forEach(function(a){a.addEventListener('click',function(){a.closest('.scene').querySelector('.move').style.viewTransitionName='photo';});});
+  addEventListener('pageshow',function(){$$('.scene .move').forEach(function(m){m.style.viewTransitionName='';});});
+  /* keyboard focus inside a stacked scene brings that scene forward */
+  $$('.scene').forEach(function(s,i){s.addEventListener('focusin',function(e){
+    if(!e.target.matches(':focus-visible'))return;scrollTo({top:$('.deck').getBoundingClientRect().top+scrollY-72+i*s.offsetHeight+2,behavior:'auto'});
+  });});
 
-  /* ---------- Quiet download: once the first screen is ready, fetch the other photos two at a time, so none is empty when you reach it ---------- */
+  /* once the first screen is ready, fetch the other photographs two at a time */
   function rest(){
     if(navigator.connection&&navigator.connection.saveData)return;
     var q=$$('img[loading=lazy]');
-    function run(){
-      var m=q.shift();if(!m)return;
-      if(m.complete&&m.naturalWidth){run();return;}
-      m.addEventListener('load',run,{once:true});m.addEventListener('error',run,{once:true});m.loading='eager';
-    }
-    run();run();
+    function next(){var m=q.shift();if(!m)return;if(m.complete&&m.naturalWidth){next();return;}
+      m.addEventListener('load',function(){if(m.decode)m.decode().then(next,next);else next();},{once:true});m.addEventListener('error',next,{once:true});m.loading='eager';}
+    next();next();
   }
   if(d.readyState==='complete')rest();else addEventListener('load',rest);
-
-  /* ---------- 360 ---------- */
-  var segs=$$('.seg'),caps=$$('#caps li'),arc=$('.arc'),act=0,turn=0;
-  function pick(i){turn+=(((i-act)%8+12)%8-4)*45;act=i;arc.style.transform='rotate('+turn+'deg)';
-    segs.forEach(function(s,j){s.classList.toggle('on',j===i);});caps.forEach(function(s,j){s.classList.toggle('on',j===i);s.firstChild.setAttribute('aria-expanded',j===i);});}
-  segs.forEach(function(s,i){s.addEventListener('click',function(){pick(i);});});
-  caps.forEach(function(s,i){s.firstChild.addEventListener('click',function(){pick(i);});});
-  pick(0);
 
   /* ---------- Videos: names come from js/videos.js; the photo stays until the video can play ---------- */
   var VID=window.NEXERA_VIDEOS||{};
@@ -137,7 +155,7 @@
     founder:{k:'founder owner director ceo sohini dey boss leader md',q:'Who is the founder?',a:'Sohini Dey is the Founder and Managing Director, with an LL.B. and an M.B.A. from IISWBM. Her belief: every dream deserves a chance.',n:['services','contact']},
     logo:{k:'logo crown ladder meaning symbol cap arrow',q:'What does your logo mean?',a:'The ladder is progress step by step, the cap is education, the cross is healthcare, the arrow is growth and the crown is leadership.',n:['founder','services']},
     where:{k:'where address location located office visit map kothay kahan barrackpore',q:'Where is your office?',a:'Holding No. 381/1, 5 Government Scheme, Bengal Enamel, North Barrackpore, North 24 Parganas, West Bengal 743122. Please message or call before you visit.',n:['area','hours']},
-    area:{k:'outside state states india abroad other cities remote online area cover travel',q:'Do you work in my area?',a:'Our office is in North Barrackpore, West Bengal. Tell the team where your project is and they will confirm whether they can take it on.',n:['where','contact']},
+    area:{k:'outside state states india abroad other cities remote online area cover travel',q:'Do you work in my area?',a:'Our office is in North Barrackpore, West Bengal, and we work with clients in West Bengal and across India. Tell the team where your project is and they will confirm the details.',n:['where','contact']},
     hours:{k:'hours timing timings closed sunday weekend available when',q:'When are you open?',a:'I don’t have the office hours. A WhatsApp message is the easiest way to reach the team, or you can send an enquiry at any time.',n:['where','contact']},
     contact:{k:'contact call phone number email mail whatsapp talk speak person human reach meeting appointment book consultation someone team connect enquiry inquiry',q:'How do I contact the team?',a:'You can WhatsApp or call +91 90518 18191, write to info@nexerabenchmark.com, or use the enquiry form.',n:['where','services']},
     job:{k:'job jobs career careers vacancy internship intern resume cv apply',q:'Are you hiring?',a:'I don’t have a list of openings. Email the team to ask, and attach your CV.',mail:1,n:['contact']},

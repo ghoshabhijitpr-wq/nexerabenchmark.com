@@ -4,7 +4,7 @@
    3. Upload the video and this file to your host again.
    Videos play silently in a loop. Keep each one under 25 MB: Cloudflare Pages and GitHub's upload page refuse bigger files. */
 window.NEXERA_VIDEOS = {
-  hero: "",             /* the campus scene at the end of the opening */
+  hero: "",             /* the city behind the headline */
   about: "",            /* the boardroom picture */
   healthcare: "",
   education: "",
