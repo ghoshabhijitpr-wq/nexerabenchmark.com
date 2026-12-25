@@ -19,6 +19,7 @@ h1,h2,h3{font-weight:500;line-height:1.04;letter-spacing:-.035em;text-wrap:balan
 h2{font-size:clamp(38px,5vw,76px)}
 p{text-wrap:pretty}
 a{color:inherit}ul,ol{list-style:none}svg,img,video,picture{display:block}img{max-width:100%}
+picture{background:center/cover no-repeat}.pic picture,.shot picture,.photo picture{position:absolute;inset:0}
 button,input,select,textarea{font:inherit;color:inherit}address{font-style:normal}
 :focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:4px}
 .wrap{max-width:1360px;margin:0 auto;padding:0 var(--pad)}

@@ -13,7 +13,7 @@
     addEventListener('scroll',function(){if(!busy){busy=true;requestAnimationFrame(tick);}},{passive:true});tick();
   }
 
-  /* ---------- Practices: a photo is only downloaded when its practice is opened ---------- */
+  /* ---------- Practices: one photo shows at a time ---------- */
   var panels=$$('.panel'),wide=matchMedia('(min-width:981px)');
   function openPanel(i){panels.forEach(function(p,j){p.classList.toggle('on',i===j);p.querySelector('.tab').setAttribute('aria-expanded',i===j);});}
   panels.forEach(function(p,i){
@@ -24,6 +24,19 @@
     });
     t.addEventListener('pointerenter',function(e){if(e.pointerType==='mouse'){var m=p.querySelector('img');m.loading='eager';}});
   });
+
+  /* ---------- Quiet download: once the first screen is ready, fetch the other photos two at a time, so none is empty when you reach it ---------- */
+  function rest(){
+    if(navigator.connection&&navigator.connection.saveData)return;
+    var q=$$('img[loading=lazy]');
+    function run(){
+      var m=q.shift();if(!m)return;
+      if(m.complete&&m.naturalWidth){run();return;}
+      m.addEventListener('load',run,{once:true});m.addEventListener('error',run,{once:true});m.loading='eager';
+    }
+    run();run();
+  }
+  if(d.readyState==='complete')rest();else addEventListener('load',rest);
 
   /* ---------- 360 ---------- */
   var segs=$$('.seg'),caps=$$('#caps li'),arc=$('.arc'),act=0,turn=0;
