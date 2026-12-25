@@ -2,7 +2,7 @@
 (function(){
   'use strict';
   /* ===== Enquiries go to this address ===== */
-  var CONFIG={email:'info@nexerabenchmark.com'};
+  var CONFIG={email:'nexerabenchmark.office@gmail.com'};
   var d=document,root=d.documentElement,$=function(s){return d.querySelector(s);},$$=function(s){return [].slice.call(d.querySelectorAll(s));};
   var still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -79,20 +79,30 @@
   /* Posts to FormSubmit, which emails each enquiry to CONFIG.email. The first enquiry from the live site triggers a one-time confirmation email to that inbox. */
   var stat=$('#fstat'),send=$('#send');
   function failed(){
-    stat.textContent='We could not send that just now. Your details are still here. ';
-    var m=d.createElement('a');m.textContent='Send it from your email app';
+    stat.className='full bad';stat.textContent='Your enquiry was not sent. Your details are still here. Please use Send on WhatsApp, or ';
+    var m=d.createElement('a');m.textContent='send it from your email app';
     m.href='mailto:'+CONFIG.email+'?subject='+encodeURIComponent('Website enquiry: '+el.service.value)+'&body='+encodeURIComponent(compose());
-    stat.appendChild(m);
+    stat.appendChild(m);stat.scrollIntoView({block:'center'});
+  }
+  /* the form gives way to a clear thank-you */
+  function sent(n){
+    var b=d.createElement('div'),h=d.createElement('h3'),p=d.createElement('p'),a=d.createElement('button');
+    b.className='sent';b.tabIndex=-1;b.setAttribute('role','status');h.textContent='Thank you, '+n+'.';
+    p.textContent='We have received your enquiry. Our team will reach out to you soon.';
+    a.type='button';a.className='btn sec';a.textContent='Send another enquiry';
+    a.addEventListener('click',function(){b.remove();form.hidden=false;el.name.focus();});
+    b.appendChild(h);b.appendChild(p);b.appendChild(a);form.hidden=true;form.parentNode.insertBefore(b,form.nextSibling);
+    b.focus({preventScroll:true});b.scrollIntoView({block:'center'});
   }
   form.addEventListener('submit',function(e){
     e.preventDefault();if(el._honey.value||send.disabled)return;
-    send.disabled=true;send.textContent='Sending';stat.textContent='';
+    send.disabled=true;send.textContent='Sending';stat.className='full';stat.textContent='';
     var stop=new AbortController(),tm=setTimeout(function(){stop.abort();},20000);
     fetch('https://formsubmit.co/ajax/'+CONFIG.email,{method:'POST',signal:stop.signal,headers:{'Content-Type':'application/json',Accept:'application/json'},
       body:JSON.stringify({name:el.name.value,phone:el.phone.value,email:el.email.value,service:el.service.value,message:el.message.value,
         _subject:'Website enquiry: '+el.service.value+' from '+el.name.value,_replyto:el.email.value,_template:'table'})})
     .then(function(r){return r.json().then(function(j){if(!r.ok||String(j.success)!=='true')throw 0;});})
-    .then(function(){var n=el.name.value.trim().split(' ')[0];form.reset();stat.textContent='Thank you, '+n+'. Your enquiry has been sent.';})
+    .then(function(){var n=el.name.value.trim().split(' ')[0];form.reset();sent(n);})
     .catch(failed).then(function(){clearTimeout(tm);send.disabled=false;send.textContent='Send enquiry';});
   });
   $('#wa').addEventListener('click',function(){
